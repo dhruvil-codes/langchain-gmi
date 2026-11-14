@@ -70,7 +70,7 @@ def run_agent(question: str, *, max_turns: int = 5) -> str:
     """Run a short tool loop and stop after at most ``max_turns`` model calls."""
     tools = [calculator, web_search]
     tools_by_name = {item.name: item for item in tools}
-    model = ChatGMI(model="deepseek-v3.2").bind_tools(tools)
+    model = ChatGMI(model="deepseek-v4.1-flash").bind_tools(tools)
     messages: list[BaseMessage] = [HumanMessage(content=question)]
 
     for _ in range(max_turns):

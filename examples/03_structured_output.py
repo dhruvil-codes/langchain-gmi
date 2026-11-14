@@ -17,7 +17,9 @@ class SupportTicket(BaseModel):
 
 
 def main() -> None:
-    extractor = ChatGMI(model="deepseek-v3.2").with_structured_output(SupportTicket)
+    extractor = ChatGMI(model="deepseek-v4.1-flash").with_structured_output(
+        SupportTicket
+    )
     ticket = extractor.invoke(
         "Our account is locked, and the whole team cannot access the system "
         "before a deadline."

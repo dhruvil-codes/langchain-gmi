@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Expand the catalog to 20 convenience aliases using GMI's unprefixed model IDs.
+- Update the README model reference and examples to use DeepSeek V4.1 Flash.
+- Preserve arbitrary raw IDs, including legacy `gmi/` IDs, without modification.
+
 ## 0.1.0 - 2026-11-14
 
 Initial release of the community LangChain integration for GMI Cloud.

@@ -20,7 +20,7 @@ def completion(content: Any = "hello", **extra: Any) -> dict[str, Any]:
         "id": "chatcmpl-test",
         "object": "chat.completion",
         "created": 1,
-        "model": "gmi/deepseek-ai/DeepSeek-V3.2",
+        "model": "deepseek-ai/DeepSeek-V3.2",
         "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
         **extra,
     }
@@ -42,6 +42,7 @@ def test_sync_invoke_posts_openai_wire_request() -> None:
     assert result.content == "wire reply"
     assert seen[0].url.path == "/v1/chat/completions"
     assert seen[0].headers["authorization"] == f"Bearer {KEY}"
+    assert json.loads(seen[0].content)["model"] == "deepseek-ai/DeepSeek-V3.2"
     assert json.loads(seen[0].content)["messages"] == [
         {"content": "hi", "role": "user"}
     ]

@@ -8,7 +8,7 @@ from langchain_gmi import ChatGMI, list_gmi_models
 
 
 def main() -> None:
-    llm = ChatGMI(model="deepseek-v3.2")
+    llm = ChatGMI(model="deepseek-v4.1-flash")
     response = llm.invoke("What makes GMI Cloud H100 clusters fast?")
     print(response.content)
 
