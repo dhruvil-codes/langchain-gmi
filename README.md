@@ -87,6 +87,18 @@ for chunk in llm.stream("Count from one to three."):
 
 If your selected model supports usage reporting, pass `stream_options={"include_usage": True}` to `stream` or `astream` and inspect the final chunk's `usage_metadata`. Streaming usage requests are opt-in for this endpoint. Recent `langchain-openai` versions also accept `stream_usage=True`.
 
+## Reasoning output
+
+When a model returns reasoning separately from its answer, `ChatGMI` keeps it in `additional_kwargs`. Streamed chunks carry it piece by piece and combine with `+`; this requires `langchain-openai` 0.3.5 or newer.
+
+```python
+response = llm.invoke("What is 17 * 19?")
+print(response.additional_kwargs.get("reasoning_content"))
+print(response.content)
+```
+
+The key is absent when the model returns no reasoning. On recent `langchain-core` versions it also appears as a `reasoning` block in `response.content_blocks`.
+
 ## Tool calling
 
 Bind LangChain tools to the model, then invoke it with a message. The model may return tool calls in `AIMessage.tool_calls`; your application is responsible for executing them and returning the results.

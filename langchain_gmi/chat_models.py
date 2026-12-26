@@ -2,6 +2,9 @@
 
 from typing import Any
 
+import openai
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGenerationChunk, ChatResult
 from langchain_openai.chat_models.base import BaseChatOpenAI
 from pydantic import Field, SecretStr
 
@@ -9,11 +12,26 @@ from langchain_gmi.models import DEFAULT_BASE_URL, DEFAULT_MODEL, resolve_model_
 from langchain_gmi.utils import resolve_api_key
 
 
+def _reasoning_text(message: Any) -> str | None:
+    for name in ("reasoning_content", "reasoning"):
+        value = (
+            message.get(name)
+            if isinstance(message, dict)
+            else getattr(message, name, None)
+        )
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
 class ChatGMI(BaseChatOpenAI):
     """GMI chat with sync/async streaming, tools, and structured output.
 
     Set GMI_API_KEY or supply gmi_api_key (api_key is also accepted). All other
     options use BaseChatOpenAI semantics, including timeouts and retries.
+
+    Reasoning text returned by the model is exposed as
+    additional_kwargs["reasoning_content"].
     """
 
     gmi_api_key: SecretStr = Field(exclude=True, repr=False)
@@ -57,6 +75,47 @@ class ChatGMI(BaseChatOpenAI):
         )
         kwargs["metadata"] = {**(kwargs.get("metadata") or {}), "provider": "gmi-cloud"}
         super().__init__(**kwargs)
+
+    def _create_chat_result(
+        self,
+        response: dict | openai.BaseModel,
+        generation_info: dict | None = None,
+    ) -> ChatResult:
+        result = super()._create_chat_result(response, generation_info)
+        choices = (
+            response["choices"] if isinstance(response, dict) else response.choices
+        )
+        for generation, choice in zip(result.generations, choices, strict=False):
+            message = generation.message
+            if not isinstance(message, AIMessage):
+                continue
+            message.response_metadata["model_provider"] = "gmi-cloud"
+            reasoning = _reasoning_text(
+                choice["message"] if isinstance(choice, dict) else choice.message
+            )
+            if reasoning:
+                message.additional_kwargs["reasoning_content"] = reasoning
+        return result
+
+    def _convert_chunk_to_generation_chunk(
+        self,
+        chunk: dict,
+        default_chunk_class: type,
+        base_generation_info: dict | None,
+    ) -> ChatGenerationChunk | None:
+        generation = super()._convert_chunk_to_generation_chunk(
+            chunk, default_chunk_class, base_generation_info
+        )
+        choices = chunk.get("choices") or chunk.get("chunk", {}).get("choices")
+        if generation is not None and choices:
+            # langchain-core 0.3 concatenates repeated strings when merging chunks,
+            # so only replace a provider that the parent class already set.
+            if "model_provider" in generation.message.response_metadata:
+                generation.message.response_metadata["model_provider"] = "gmi-cloud"
+            reasoning = _reasoning_text(choices[0]["delta"])
+            if reasoning:
+                generation.message.additional_kwargs["reasoning_content"] = reasoning
+        return generation
 
     @property
     def _llm_type(self) -> str:

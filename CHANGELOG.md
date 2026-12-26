@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep model reasoning in `additional_kwargs["reasoning_content"]` for sync, async,
+  and streaming calls; previously it was dropped. Streaming needs
+  `langchain-openai` 0.3.5 or newer. Response messages now report
+  `model_provider="gmi-cloud"` so `content_blocks` includes the reasoning.
 - Expand the catalog to 20 convenience aliases using GMI's unprefixed model IDs.
 - Update the README model reference and examples to use DeepSeek V4.1 Flash.
 - Preserve arbitrary raw IDs, including legacy `gmi/` IDs, without modification.
